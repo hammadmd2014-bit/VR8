@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>فضاء OS — واجهة مكانية</title>
+<style>
+:root{
+  --glass-bg:linear-gradient(160deg,rgba(255,255,255,.24),rgba(255,255,255,.06)),rgba(24,26,38,.52);
+  --glass-border:rgba(255,255,255,.26);
+  --accent:#7dffb0;
+}
+*{box-sizing:border-box;margin:0;padding:0;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;font-family:-apple-system,BlinkMacSystemFont,"SF Arabic","Segoe UI",Tahoma,sans-serif}
+html,body{width:100%;height:100%;overflow:hidden;background:#000;color:#fff;touch-action:none}
+#cam,#gl{position:fixed;inset:0;width:100%;height:100%;object-fit:cover}
+#cam{z-index:1}#cam.mirrored{transform:scaleX(-1)}
+#gl{z-index:2;display:block}
+.glass{
+  background:var(--glass-bg);
+  -webkit-backdrop-filter:blur(32px) saturate(1.75);
+  backdrop-filter:blur(32px) saturate(1.75);
+  border:1px solid var(--glass-border);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.32),0 24px 60px rgba(0,0,0,.48)
+}
+button{color:#fff;background:rgba(255,255,255,.15);border:0;border-radius:22px;padding:9px 16px;cursor:pointer;font-size:13px;font-weight:600;transition:transform .16s ease,background .16s ease}
+button:hover,button.hov{background:rgba(255,255,255,.32);transform:translateY(-1px) scale(1.04)}
+button:active{transform:scale(.96)}
+button.on{background:#fff;color:#111}
+input,textarea{width:100%;background:rgba(0,0,0,.35);border:1px solid rgba(255,255,255,.2);border-radius:16px;color:#fff;padding:11px 14px;font-size:15px;outline:0;user-select:text;-webkit-user-select:text}
+input[type=range]{padding:0;accent-color:#fff}
+
+#home{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;justify-content:center;align-items:center;transition:opacity .35s ease,transform .35s ease}
+#home.off{opacity:0;transform:scale(.88);pointer-events:none}
+.row{display:flex;gap:clamp(12px,3.5vw,34px);margin-bottom:14px}
+.app{display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;width:clamp(64px,10vw,96px);animation:in .48s cubic-bezier(.2,.9,.3,1) both}
+.ico{width:clamp(58px,9vw,88px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(26px,4vw,40px);
+ box-shadow:inset 0 2px 1px rgba(255,255,255,.5),inset 0 -8px 16px rgba(0,0,0,.22),0 12px 26px rgba(0,0,0,.42);transition:transform .2s ease,box-shadow .2s ease}
+.app:hover .ico,.app.hov .ico{transform:translateY(-8px) scale(1.12);box-shadow:inset 0 2px 1px rgba(255,255,255,.65),0 22px 36px rgba(0,0,0,.55)}
+.app span{font-size:12px;font-weight:600;text-shadow:0 1px 10px rgba(0,0,0,.9)}
+@keyframes in{from{opacity:0;transform:translateY(24px) scale(.75)}}
+
+.win{position:fixed;z-index:10;width:min(580px,94vw);animation:in .32s ease both}
+.win.cinema{width:min(1120px,96vw)}
+.win .body{border-radius:34px;padding:18px;max-height:72vh;overflow:auto}
+.win header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;font-size:17px;font-weight:700}
+.bar{display:flex;justify-content:center;gap:12px;align-items:center;margin-top:12px}
+.bar .x{width:32px;height:32px;padding:0;border-radius:50%}
+.grab{width:150px;height:30px;display:grid;place-items:center;cursor:grab}
+.grab i{display:block;width:100%;height:9px;border-radius:9px;background:rgba(255,255,255,.65);box-shadow:0 2px 10px rgba(0,0,0,.5)}
+.flex{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+.flex input{flex:1;min-width:150px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:10px}
+.card{border-radius:22px;padding:14px;height:auto;line-height:1.7;text-align:right}
+.card b{display:block;font-size:14px}.card small{opacity:.78;font-weight:400}
+.big{font-size:52px;font-weight:200;text-align:center;font-variant-numeric:tabular-nums;margin:8px 0}
+iframe{width:100%;aspect-ratio:16/9;border:0;border-radius:22px;background:#000}
+textarea{min-height:210px;resize:none;line-height:1.8}
+
+#top{position:fixed;top:max(10px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:40;display:flex;gap:8px;align-items:center;border-radius:40px;padding:6px 10px;white-space:nowrap;font-size:13px}
+#top button{padding:7px 12px}
+#cc{position:fixed;top:66px;left:50%;transform:translateX(-50%);z-index:41;width:min(360px,94vw);border-radius:32px;padding:16px;display:none;max-height:80vh;overflow:auto}
+#cc.open{display:block}
+#cc label{display:block;font-size:12px;margin:10px 0 4px}
+#kb{position:fixed;bottom:max(8px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:50;width:min(640px,98vw);border-radius:28px;padding:10px;display:none;direction:ltr}
+#kb .k{display:flex;gap:4px;justify-content:center;margin-bottom:5px}
+#kb button{flex:1;padding:11px 0;border-radius:12px;font-size:16px;min-width:0}
+#toast{position:fixed;top:68px;left:50%;transform:translateX(-50%);z-index:60;border-radius:20px;padding:10px 18px;font-size:13px;display:none;max-width:92vw}
+#cursor{position:fixed;z-index:99;width:30px;height:30px;border-radius:50%;border:2px solid #fff;background:rgba(255,255,255,.22);box-shadow:0 0 18px #fff;transform:translate(-50%,-50%);pointer-events:none;display:none;transition:width .12s,height .12s,background .12s}
+#cursor.pinch{width:18px;height:18px;background:#fff}
+#hud{position:fixed;bottom:max(14px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);z-index:30;display:none;gap:10px;align-items:center;border-radius:30px;padding:9px 16px;font-size:13px;white-space:nowrap}
+#aim{position:fixed;z-index:20;width:30px;height:30px;border:2px solid var(--accent);border-radius:50%;transform:translate(-50%,-50%);display:none;pointer-events:none}
+#dim{position:fixed;inset:0;z-index:3;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}
+body.vr #top,body.vr #home,body.vr .win,body.vr #aim,body.vr #cc{display:none}
+</style>
+</head>
+<body>
+<video id="cam" autoplay playsinline muted></video>
+<canvas id="gl"></canvas>
+<div id="dim"></div>
+<main id="home"></main>
+
+<div id="top" class="glass">
+ <b id="clock">--:--</b><span id="batt"></span>
+ <button id="bHome" title="الرئيسية">⌂</button>
+ <button id="bHand" title="تتبع اليد">✋</button>
+ <button id="bMic" title="أوامر صوتية">🎙️</button>
+ <button id="bCC" title="مركز التحكم">☰</button>
+</div>
+
+<div id="cc" class="glass">
+ <div class="flex">
+  <button id="bCam">📷 الواقع المحيط</button><button id="bFlip">🔄 قلب الكاميرا</button>
+  <button id="bGyro">🧭 حركة الرأس</button><button id="bDwell">👁️ الاختيار بالنظر</button>
+  <button id="bVR">🥽 وضع النظارة</button><button id="bFull">⛶ ملء الشاشة</button>
+ </div>
+ <label>🌄 مقدار الانغماس</label><input type="range" id="imm" min="0" max="100" value="100">
+ <label>🏞️ البيئة</label>
+ <div class="flex" id="envs"></div>
+ <label>☀️ السطوع</label><input type="range" id="bri" min="35" max="100" value="100">
+</div>
+
+<div id="kb" class="glass"></div>
+<div id="toast" class="glass"></div>
+<div id="hud" class="glass"><button id="bExit">✕ خروج</button><span id="score"></span><button id="bVR2">🥽</button></div>
+<div id="aim"></div>
+<div id="cursor"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+'use strict';
+const $ = s => document.querySelector(s);
+const el = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const store = {
+  get(k, d) { try { const v = localStorage.getItem(k); return v === null ? d : v; } catch { return d; } },
+  set(k, v) { try { localStorage.setItem(k, String(v)); } catch {} }
+};
+
+let toastT;
+function toast(msg) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(toastT);
+  toastT = setTimeout(() => { t.style.display = 'none'; }, 3200);
+}
+
+/* ---------- الصوت ---------- */
+let ac;
+function beep(f = 660, d = .07, v = .05) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    if (ac.state === 'suspended') ac.resume();
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.frequency.value = f;
+    g.gain.setValueAtTime(v, ac.currentTime);
+    g.gain.exponentialRampToValueAtTime(.001, ac.currentTime + d);
+    o.connect(g).connect(ac.destination);
+    o.start();
+    o.stop(ac.currentTime + d);
+  } catch {}
+}
+addEventListener('click', e => { if (e.target.closest('button,.app')) beep(); }, true);
+
+/* ---------- المشهد ثلاثي الأبعاد ---------- */
+const has3D = !!window.THREE;
+let renderer, camera, envScene, sky, scene = null, game = null;
+const view = { yaw: 0, pitch: 0 };
+const pointer = { x: innerWidth / 2, y: innerHeight / 2, down: false };
+const keys = Object.create(null);
+
+const ENVS = {
+  'ليل الصحراء': { top: 0x050818, bot: 0x3a2a55, ground: 0x8a6238, stars: 1 },
+  'غروب': { top: 0x243b6b, bot: 0xff9e6b, ground: 0xc07a45, stars: 0 },
+  'فضاء': { top: 0x000000, bot: 0x0b0b2a, ground: 0x55555f, stars: 1 }
+};
+
+const mat = (c, extra) => new THREE.MeshLambertMaterial(Object.assign({ color: c }, extra));
+const mesh = (g, m, x = 0, y = 0, z = 0, parent) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); if (parent) parent.add(o); return o; };
+const box = (w, h, d, c, x, y, z, p) => mesh(new THREE.BoxGeometry(w, h, d), mat(c), x, y, z, p);
+
+function disposeScene(sc) {
+  if (!sc) return;
+  sc.traverse(o => {
+    if (o.geometry) o.geometry.dispose();
+    if (o.material) {
+      if (Array.isArray(o.material)) o.material.forEach(m => m.dispose());
+      else o.material.dispose();
+    }
+  });
+}
+
+function lights(s) {
+  s.add(new THREE.HemisphereLight(0xffffff, 0x443322, .92));
+  const d = new THREE.DirectionalLight(0xffffff, .65);
+  d.position.set(5, 10, 4);
+  s.add(d);
+}
+
+function stars(s, n = 900) {
+  const p = [];
+  for (let i = 0; i < n; i++) {
+    const a = rnd(0, Math.PI * 2), b = rnd(.04, 1.5), r = 380;
+    p.push(r * Math.cos(a) * Math.cos(b), r * Math.sin(b), r * Math.sin(a) * Math.cos(b));
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3));
+  const m = new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, fog: false, transparent: true });
+  const pts = new THREE.Points(g, m);
+  s.add(pts);
+  return pts;
+}
+
+let envName = store.get('env', 'ليل الصحراء'), envMats = [];
+function buildEnv(name) {
+  if (!has3D) return;
+  disposeScene(envScene);
+  const e = ENVS[name] || ENVS['ليل الصحراء'];
+  envName = name;
+  store.set('env', name);
+  envScene = new THREE.Scene();
+  lights(envScene);
+  envMats = [];
+
+  const g = new THREE.SphereGeometry(420, 32, 20);
+  const top = new THREE.Color(e.top), bot = new THREE.Color(e.bot), col = [], c = new THREE.Color();
+  for (let i = 0; i < g.attributes.position.count; i++) {
+    c.copy(bot).lerp(top, clamp(g.attributes.position.getY(i) / 220, 0, 1));
+    col.push(c.r, c.g, c.b);
+  }
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const sm = new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, transparent: true });
+  sky = mesh(g, sm, 0, 0, 0, envScene);
+  envMats.push(sm);
+
+  const gg = new THREE.PlaneGeometry(800, 800, 90, 90);
+  gg.rotateX(-Math.PI / 2);
+  const p = gg.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const x = p.getX(i), z = p.getZ(i), d = Math.hypot(x, z);
+    p.setY(i, -3 + Math.min(1, d / 60) * (Math.sin(x * .045) * 3 + Math.cos(z * .06) * 2.4));
+  }
+  gg.computeVertexNormals();
+  const gm = mat(e.ground, { transparent: true });
+  mesh(gg, gm, 0, 0, 0, envScene);
+  envMats.push(gm);
+
+  if (e.stars) envMats.push(stars(envScene).material);
+  document.querySelectorAll('#envs button').forEach(b => b.classList.toggle('on', b.textContent === name));
+}
+
+if (has3D) {
+  renderer = new THREE.WebGLRenderer({ canvas: $('#gl'), antialias: true, alpha: true });
+  renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 1.75));
+  camera = new THREE.PerspectiveCamera(72, 1, .1, 1000);
+  camera.rotation.order = 'YXZ';
+} else {
+  toast('تعذر تحميل مكتبة 3D. تأكد من الإنترنت ثم حدّث الصفحة');
+}
+
+function resize() {
+  if (!has3D) return;
+  renderer.setSize(innerWidth, innerHeight, false);
+}
+addEventListener('resize', resize);
+
+/* ---------- حركة الرأس ---------- */
+let gyro = false, gyroQ = null, gyroBase = null;
+function onOrient(e) {
+  if (!has3D || e.alpha == null) return;
+  const r = Math.PI / 180;
+  const eu = new THREE.Euler(e.beta * r, e.alpha * r, -e.gamma * r, 'YXZ');
+  const q = new THREE.Quaternion().setFromEuler(eu);
+  q.multiply(new THREE.Quaternion(-Math.SQRT1_2, 0, 0, Math.SQRT1_2));
+  const angle = (screen.orientation && screen.orientation.angle) || window.orientation || 0;
+  q.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 0, 1), -angle * r));
+  if (gyroBase === null) {
+    const f = new THREE.Euler().setFromQuaternion(q, 'YXZ');
+    gyroBase = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -f.y);
+  }
+  gyroQ = gyroBase.clone().multiply(q);
+}
+async function toggleGyro() {
+  if (gyro) {
+    gyro = false;
+    gyroQ = null;
+    removeEventListener('deviceorientation', onOrient);
+  } else {
+    try {
+      if (window.DeviceOrientationEvent && typeof DeviceOrientationEvent.requestPermission === 'function') {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== 'granted') return toast('لم يُسمح بحساس الحركة');
+      }
+    } catch {
+      return toast('تعذر تشغيل حساس الحركة');
+    }
+    gyro = true;
+    gyroBase = null;
+    addEventListener('deviceorientation', onOrient);
+  }
+  $('#bGyro').classList.toggle('on', gyro);
+}
+
+/* ---------- الكاميرا ---------- */
+let facing = 'environment', stream = null;
+async function startCam() {
+  try {
+    if (stream) stream.getTracks().forEach(t => t.stop());
+    stream = await navigator.mediaDevices.getUserMedia({
+      video: { facingMode: facing, width: { ideal: 1280 }, height: { ideal: 720 } }
+    });
+    const v = $('#cam');
+    v.srcObject = stream;
+    v.classList.toggle('mirrored', facing === 'user');
+    await v.play();
+    $('#bCam').classList.add('on');
+    return true;
+  } catch {
+    stream = null;
+    toast('تعذر فتح الكاميرا: اسمح بالإذن وافتح الملف عبر https');
+    return false;
+  }
+}
+function stopCam() {
+  if (stream) stream.getTracks().forEach(t => t.stop());
+  stream = null;
+  $('#cam').srcObject = null;
+  $('#bCam').classList.remove('on');
+}
+
+/* ---------- تتبع اليد ---------- */
+let hands = null, tracking = false, busy = false, lastHandSend = 0, pinched = false, sm = null, press = null, hover = null;
+const loadScript = src => new Promise((ok, no) => {
+  if (document.querySelector(`script[src="${src}"]`)) return ok();
+  const s = el('script'); s.src = src; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no; document.head.append(s);
+});
+async function toggleHands() {
+  if (tracking) {
+    tracking = false;
+    $('#cursor').style.display = 'none';
+    $('#bHand').classList.remove('on');
+    release(false);
+    return;
+  }
+  if (!stream) { facing = 'user'; if (!await startCam()) return; }
+  toast('جارٍ تشغيل تتبع اليد…');
+  try {
+    if (!hands) {
+      await loadScript('https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/hands.js');
+      hands = new Hands({ locateFile: f => 'https://cdn.jsdelivr.net/npm/@mediapipe/hands@0.4.1675469240/' + f });
+      hands.setOptions({ maxNumHands: 1, modelComplexity: 0, minDetectionConfidence: .6, minTrackingConfidence: .5 });
+      hands.onResults(onHand);
+    }
+    tracking = true;
+    $('#bHand').classList.add('on');
+    toast('قرّب الإبهام من السبابة للضغط، واستمر للسحب');
+    pump();
+  } catch {
+    hands = null;
+    toast('تعذر تحميل تتبع اليد');
+  }
+}
+async function pump(now = 0) {
+  if (!tracking) return;
+  const v = $('#cam');
+  if (stream && v.readyState >= 2 && !busy && now - lastHandSend > 45) {
+    busy = true;
+    lastHandSend = now;
+    try { await hands.send({ image: v }); } catch {}
+    busy = false;
+  }
+  requestAnimationFrame(pump);
+}
+function onHand(r) {
+  if (!tracking) return;
+  const L = r.multiHandLandmarks && r.multiHandLandmarks[0], cur = $('#cursor');
+  if (!L) {
+    cur.style.display = 'none';
+    if (pinched) { pinched = false; release(false); }
+    setHover(-1, -1);
+    sm = null;
+    return;
+  }
+  const v = $('#cam'), vw = v.videoWidth || 1, vh = v.videoHeight || 1;
+  const s = Math.max(innerWidth / vw, innerHeight / vh);
+  let nx = (L[8].x + L[4].x) / 2, ny = (L[8].y + L[4].y) / 2;
+  if (facing === 'user') nx = 1 - nx;
+  let x = (nx - .5) * vw * s * 1.3 + innerWidth / 2;
+  let y = (ny - .5) * vh * s * 1.3 + innerHeight / 2;
+  if (!sm) sm = { x, y };
+  const k = clamp(Math.hypot(x - sm.x, y - sm.y) / 120, .18, .85);
+  sm.x += (x - sm.x) * k;
+  sm.y += (y - sm.y) * k;
+  x = clamp(sm.x, 0, innerWidth - 1);
+  y = clamp(sm.y, 0, innerHeight - 1);
+
+  const d = (a, b) => Math.hypot((L[a].x - L[b].x) * vw, (L[a].y - L[b].y) * vh);
+  const palm = Math.max(1, d(0, 9));
+  const ratio = d(4, 8) / palm;
+  const was = pinched;
+  pinched = was ? ratio < .5 : ratio < .3;
+
+  cur.style.cssText = `display:block;left:${x}px;top:${y}px`;
+  cur.classList.toggle('pinch', pinched);
+  pointer.x = x; pointer.y = y; pointer.down = pinched;
+  setHover(x, y);
+  if (pinched && !was) grab(x, y);
+  else if (pinched) drag(x, y);
+  else if (was) release(true);
+}
+function hit(x, y) {
+  if (x < 0 || y < 0) return null;
+  const e = document.elementFromPoint(x, y);
+  return e && (e.closest('button,.app,input,textarea,.grab') || e);
+}
+function setHover(x, y) {
+  const h = hit(x, y);
+  if (h === hover) return;
+  hover && hover.classList.remove('hov');
+  hover = h;
+  h && h.classList.add('hov');
+}
+function grab(x, y) {
+  const t = hit(x, y);
+  if (!t) return;
+  beep(900);
+  press = { t, x, y, lx: x, ly: y, moved: false, win: t.closest('.grab') && t.closest('.win'), scroll: t.closest('.body,#cc') };
+  if (game && !t.closest('button') && game.fire) game.fire();
+}
+function drag(x, y) {
+  if (!press) return;
+  const dx = x - press.lx, dy = y - press.ly;
+  press.lx = x; press.ly = y;
+  if (Math.hypot(x - press.x, y - press.y) > 22) press.moved = true;
+  if (press.win) moveWin(press.win, dx, dy);
+  else if (press.t.type === 'range') {
+    const r = press.t.getBoundingClientRect(), a = +press.t.min, b = +press.t.max;
+    press.t.value = a + (b - a) * clamp((x - r.left) / r.width, 0, 1);
+    press.t.dispatchEvent(new Event('input', { bubbles: true }));
+  } else if (press.moved && press.scroll) press.scroll.scrollTop -= dy * 1.4;
+}
+function release(click) {
+  if (press && click && !press.moved && !press.win) {
+    press.t.click && press.t.click();
+    if (press.t.matches && press.t.matches('input,textarea')) press.t.focus();
+  }
+  press = null;
+}
+
+/* ---------- الاختيار بالنظر ---------- */
+let dwell = false, dwellEl = null, dwellT = 0;
+setInterval(() => {
+  if (!dwell || tracking) return;
+  const h = hit(innerWidth / 2, innerHeight / 2), c = $('#cursor');
+  c.style.cssText = 'display:block;left:50%;top:50%';
+  setHover(innerWidth / 2, innerHeight / 2);
+  if (h !== dwellEl) { dwellEl = h; dwellT = 0; c.classList.remove('pinch'); return; }
+  if (h && h.matches && h.matches('button,.app')) {
+    dwellT += 100;
+    c.classList.toggle('pinch', dwellT > 800);
+    if (dwellT === 1400) h.click();
+  }
+}, 100);
+
+/* ---------- النوافذ ---------- */
+let z = 10;
+function moveWin(w, dx, dy) {
+  w.style.left = clamp(w.offsetLeft + dx, -w.offsetWidth + 90, innerWidth - 90) + 'px';
+  w.style.top = clamp(w.offsetTop + dy, 0, innerHeight - 90) + 'px';
+}
+function closeWin(w) { w.cleanup && w.cleanup(); w.remove(); syncHome(); }
+function syncHome() {
+  const open = !!document.querySelector('.win');
+  $('#home').classList.toggle('off', open || !!game);
+  if (!document.querySelector('.win.cinema')) $('#dim').style.opacity = 0;
+  if (!open) $('#kb').style.display = 'none';
+}
+function openWin(id, title, build, cls = '') {
+  let w = $('#w-' + id);
+  if (w) { w.style.zIndex = ++z; return w; }
+  w = el('section', 'win ' + cls);
+  w.id = 'w-' + id;
+  const body = el('div', 'body glass');
+  const head = el('header', '');
+  const span = el('span'); span.textContent = title;
+  head.append(span);
+  const content = el('div');
+  body.append(head, content);
+  const bar = el('div', 'bar'), x = el('button', 'x glass', '✕'), g = el('div', 'grab', '<i></i>');
+  bar.append(x, g);
+  w.append(body, bar);
+  x.onclick = () => closeWin(w);
+  w.addEventListener('pointerdown', () => { w.style.zIndex = ++z; });
+  g.onpointerdown = e => {
+    g.setPointerCapture(e.pointerId);
+    let lx = e.clientX, ly = e.clientY;
+    g.onpointermove = m => { moveWin(w, m.clientX - lx, m.clientY - ly); lx = m.clientX; ly = m.clientY; };
+    g.onpointerup = g.onpointercancel = () => { g.onpointermove = null; };
+  };
+  document.body.append(w);
+  w.style.zIndex = ++z;
+  build(content, w);
+  const n = document.querySelectorAll('.win').length - 1;
+  w.style.left = Math.max(3, (innerWidth - w.offsetWidth) / 2 + n * 28) + 'px';
+  w.style.top = clamp((innerHeight - w.offsetHeight) / 2 + n * 24, 56, innerHeight) + 'px';
+  syncHome();
+  return w;
+}
+
+/* ---------- التطبيقات ---------- */
+function videoApp() {
+  openWin('video', '🎬 السينما', (c, w) => {
+    c.innerHTML = `<div class="flex"><input placeholder="الصق رابط يوتيوب أو اكتب اسم فيديو"><button data-a="play">تشغيل</button><button data-a="cine">🎭 وضع السينما</button></div>
+    <iframe allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe>`;
+    const i = c.querySelector('input'), f = c.querySelector('iframe');
+    f.src = 'https://www.youtube-nocookie.com/embed/aqz-KE-bpKQ?playsinline=1';
+    c.querySelector('[data-a=play]').onclick = () => {
+      const q = i.value.trim(); if (!q) return;
+      const m = q.match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/);
+      if (m) f.src = `https://www.youtube-nocookie.com/embed/${m[1]}?autoplay=1&playsinline=1`;
+      else open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener');
+    };
+    c.querySelector('[data-a=cine]').onclick = () => {
+      const on = w.classList.toggle('cinema');
+      $('#dim').style.opacity = on ? .88 : 0;
+      w.style.left = Math.max(2, (innerWidth - w.offsetWidth) / 2) + 'px';
+      w.style.top = '60px';
+    };
+  });
+}
+function searchApp() {
+  openWin('search', '🌐 البحث', c => {
+    c.innerHTML = `<div class="flex"><input placeholder="ابحث…"><button>بحث</button></div><p style="font-size:12px;opacity:.7">تفتح النتائج في تبويب جديد.</p>`;
+    const i = c.querySelector('input'), go = () => i.value.trim() && open('https://www.google.com/search?q=' + encodeURIComponent(i.value.trim()), '_blank', 'noopener');
+    c.querySelector('button').onclick = go;
+    i.onkeydown = e => e.key === 'Enter' && go();
+  });
+}
+function weatherApp() {
+  openWin('weather', '🌤️ الطقس', c => {
+    const cities = { 'الرياض': [24.71, 46.68], 'جدة': [21.49, 39.19], 'مكة': [21.39, 39.86], 'الدمام': [26.43, 50.1], 'أبها': [18.22, 42.5], 'تبوك': [28.38, 36.57] };
+    const row = el('div', 'flex'), out = el('div', '', '');
+    c.append(row, out);
+    const icon = k => k === 0 ? '☀️' : k < 4 ? '⛅' : k < 50 ? '🌫️' : k < 70 ? '🌧️' : k < 80 ? '❄️' : k < 95 ? '🌦️' : '⛈️';
+    async function load(n) {
+      [...row.children].forEach(b => b.classList.toggle('on', b.textContent === n));
+      out.innerHTML = '<div class="big">…</div>';
+      try {
+        const [la, lo] = cities[n];
+        const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la}&longitude=${lo}&current=temperature_2m,weather_code,relative_humidity_2m&daily=weather_code,temperature_2m_max,temperature_2m_min&timezone=auto&forecast_days=5`);
+        if (!r.ok) throw 0;
+        const d = await r.json();
+        out.innerHTML = `<div class="big">${icon(d.current.weather_code)} ${Math.round(d.current.temperature_2m)}°</div><p style="text-align:center;margin-bottom:12px">الرطوبة ${d.current.relative_humidity_2m}%</p><div class="cards">${d.daily.time.map((t, i) => `<div class="card glass"><b>${new Date(t).toLocaleDateString('ar-SA', { weekday: 'long' })}</b>${icon(d.daily.weather_code[i])}<br>${Math.round(d.daily.temperature_2m_max[i])}° / ${Math.round(d.daily.temperature_2m_min[i])}°</div>`).join('')}</div>`;
+      } catch {
+        out.innerHTML = '<p>تعذر جلب الطقس. تحقق من الإنترنت.</p>';
+      }
+    }
+    Object.keys(cities).forEach(n => { const b = el('button', '', n); b.onclick = () => load(n); row.append(b); });
+    load('الرياض');
+  });
+}
+function notesApp() {
+  openWin('notes', '📝 الملاحظات', c => {
+    const t = el('textarea');
+    t.placeholder = 'اكتب هنا… تُحفظ تلقائيًا';
+    t.value = store.get('notes', '');
+    t.oninput = () => store.set('notes', t.value);
+    c.append(t);
+  });
+}
+function clockApp() {
+  openWin('clock', '⏱️ الساعة والمؤقت', (c, w) => {
+    c.innerHTML = `<div class="big" id="now"></div><div class="big" id="tm">00:00</div><div class="flex" style="justify-content:center">
+    <button data-m="1">دقيقة</button><button data-m="5">5 دقائق</button><button data-m="25">25 دقيقة</button><button data-m="0">ساعة إيقاف</button><button data-s>إيقاف</button></div>`;
+    let mode = null, t0 = 0, dur = 0;
+    const tm = c.querySelector('#tm'), fmt = s => String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+    c.querySelectorAll('[data-m]').forEach(b => b.onclick = () => { dur = +b.dataset.m * 60; mode = dur ? 'down' : 'up'; t0 = Date.now(); });
+    c.querySelector('[data-s]').onclick = () => { mode = null; };
+    const id = setInterval(() => {
+      c.querySelector('#now').textContent = new Date().toLocaleTimeString('ar-SA');
+      if (!mode) return;
+      const s = (Date.now() - t0) / 1000;
+      if (mode === 'up') tm.textContent = fmt(s);
+      else {
+        tm.textContent = fmt(Math.max(0, Math.ceil(dur - s)));
+        if (s >= dur) { mode = null; toast('⏰ انتهى المؤقت'); [0, 250, 500].forEach(d => setTimeout(() => beep(880, .2, .15), d)); }
+      }
+    }, 200);
+    w.cleanup = () => clearInterval(id);
+  });
+}
+function fitnessApp() {
+  openWin('fit', '💪 التمارين', (c, w) => {
+    const ex = 'القرفصاء,الضغط,البطن,الاندفاع,البلانك,القفز المفتوح,رفع الركبتين,متسلق الجبال,جسر الأرداف,السوبرمان,الضغط المائل,البلانك الجانبي,رفع الساقين,دراجة البطن,الجلوس على الحائط,رفع السمانة,الملاكمة الوهمية,دوران الذراعين,لمس أصابع القدم,الجري في المكان,تمدد الأكتاف,تمدد الفخذ,تمدد الظهر,التنفس العميق'.split(',');
+    const top = el('div', '', '<div class="big">30</div><p style="text-align:center;margin-bottom:12px">اختر تمرينًا لبدء 30 ثانية</p>'), grid = el('div', 'cards');
+    c.append(top, grid);
+    let id;
+    ex.forEach(n => {
+      const b = el('button', 'card', n);
+      b.onclick = () => {
+        clearInterval(id);
+        let s = 30;
+        const [num, p] = top.children;
+        p.textContent = n; num.textContent = s;
+        w.querySelector('.body').scrollTop = 0;
+        id = setInterval(() => {
+          num.textContent = --s;
+          if (s <= 3) beep(500, .1, .1);
+          if (!s) { clearInterval(id); num.textContent = '✅'; beep(1000, .4, .15); }
+        }, 1000);
+      };
+      grid.append(b);
+    });
+    w.cleanup = () => clearInterval(id);
+  });
+}
+function storeApp() {
+  openWin('store', '🛍️ المتاجر الرسمية', c => {
+    c.innerHTML = '<p style="line-height:1.8;margin-bottom:12px">صفحة الويب لا تستطيع تثبيت التطبيقات، وهذه روابط للمتاجر الرسمية.</p><div class="flex"></div>';
+    [['App Store', 'https://apps.apple.com'], ['Google Play', 'https://play.google.com/store']].forEach(([n, u]) => {
+      const b = el('button', '', n); b.onclick = () => open(u, '_blank', 'noopener'); c.lastChild.append(b);
+    });
+  });
+}
+
+/* ---------- الألعاب ---------- */
+const GAMES = {
+  city: ['🌴', 'مدينة النخيل', 'قيادة حرة واجمع النجوم'],
+  dunes: ['🏜️', 'طعوس', 'قيادة في الصحراء'],
+  neon: ['🌃', 'سباق النيون', 'تفادَ السيارات'],
+  range: ['🎯', 'ميدان الرماية', 'أصب الأهداف خلال 60 ثانية'],
+  robots: ['🤖', 'غزو الآليين', 'دافع من كل الجهات'],
+  sabers: ['⚔️', 'إيقاع السيوف', 'اقطع المكعبات بحركة يدك'],
+  balloons: ['🎈', 'صيد البالونات', 'هادئة ومناسبة للصغار'],
+  space: ['🚀', 'حزام الكويكبات', 'طِر وتفادَ الصخور']
+};
+function gamesApp() {
+  openWin('games', '🎮 الألعاب', c => {
+    const g = el('div', 'cards'); c.append(g);
+    for (const [k, [i, n, d]] of Object.entries(GAMES)) {
+      const b = el('button', 'card', `<span style="font-size:32px">${i}</span><b>${n}</b><small>${d}</small>`);
+      b.onclick = () => startGame(k); g.append(b);
+    }
+  });
+}
+
+const wrap = (v, c, h) => { while (v - c > h) v -= 2 * h; while (c - v > h) v += 2 * h; return v; };
+function car(color) {
+  const g = new THREE.Group();
+  box(1.8, .5, 3.6, color, 0, .6, 0, g);
+  box(1.5, .5, 1.7, 0x1a2233, 0, 1.05, .2, g);
+  [[-.9, -1.2], [.9, -1.2], [-.9, 1.2], [.9, 1.2]].forEach(([x, z]) => {
+    const w = mesh(new THREE.CylinderGeometry(.42, .42, .35, 14), mat(0x111111), x, .42, z, g);
+    w.rotation.z = Math.PI / 2;
+  });
+  return g;
+}
+function ray(objs) {
+  const v = game.aimPoint(), r = new THREE.Raycaster();
+  r.setFromCamera(v, camera);
+  const h = r.intersectObjects(objs, true)[0];
+  if (!h) return null;
+  let o = h.object;
+  while (o && !objs.includes(o)) o = o.parent;
+  return o || null;
+}
+const ndc = () => new THREE.Vector2(pointer.x / innerWidth * 2 - 1, -(pointer.y / innerHeight) * 2 + 1);
+const aim = () => document.body.classList.contains('vr') || gyro ? new THREE.Vector2() : ndc();
+function steer() {
+  const p = [...(navigator.getGamepads ? navigator.getGamepads() : [])].find(Boolean);
+  let s = 0, a = 0;
+  if (keys.ArrowLeft || keys.a || keys.A) s -= 1;
+  if (keys.ArrowRight || keys.d || keys.D) s += 1;
+  if (keys.ArrowUp || keys.w || keys.W) a += 1;
+  if (keys.ArrowDown || keys.s || keys.S) a -= 1;
+  if (p) { if (Math.abs(p.axes[0]) > .15) s = p.axes[0]; a += (p.buttons[7]?.value || 0) - (p.buttons[6]?.value || 0); }
+  if (!s && pointer.down) s = clamp((pointer.x / innerWidth - .5) * 2.6, -1, 1);
+  if (!a && pointer.down) a = 1;
+  return { s, a: clamp(a, -1, 1), pad: p };
+}
+
+function driveGame(s, kind) {
+  const city = kind === 'city', H = 200;
+  s.background = new THREE.Color(city ? 0x7ec8f0 : 0xf2b880);
+  s.fog = new THREE.Fog(s.background, 70, 230);
+  mesh(new THREE.PlaneGeometry(1500, 1500), mat(city ? 0x4a4d55 : 0xd9a066), 0, 0, 0, s).rotation.x = -Math.PI / 2;
+  const props = [];
+  for (let i = 0; i < (city ? 150 : 200); i++) {
+    const g = new THREE.Group();
+    let x = rnd(-H, H), zz = rnd(-H, H);
+    if (city) {
+      x = Math.round(x / 28) * 28; zz = Math.round(zz / 28) * 28;
+      if (i % 3 === 0) {
+        box(.6, 5, .6, 0x8b5a2b, 0, 2.5, 0, g);
+        for (let k = 0; k < 5; k++) { const f = box(3, .15, .8, 0x2e9e4f, 0, 5, 0, g); f.rotation.y = k * 1.26; f.rotation.z = .25; }
+        x += 9;
+      } else {
+        const h = rnd(6, 30);
+        box(11, h, 11, [0xe8d5b5, 0xc9d6e8, 0xd99a6c, 0xf0f0f0][i % 4], 0, h / 2, 0, g);
+        for (let y = 3; y < h - 1; y += 3) box(11.1, .8, 11.1, 0x35506e, 0, y, 0, g);
+      }
+    } else {
+      const r = rnd(1, i % 8 ? 3 : 10);
+      mesh(new THREE.ConeGeometry(r * 2.2, r, 9), mat(i % 2 ? 0xc98b50 : 0xe0ab70), 0, r / 2, 0, g);
+    }
+    g.position.set(x + (city ? 14 : 0), 0, zz + (city ? 14 : 0));
+    g.userData.r = city ? (i % 3 ? 6.5 : .8) : 0;
+    s.add(g); props.push(g);
+  }
+  const me = car(0xff3b30); s.add(me);
+  const star = mesh(new THREE.OctahedronGeometry(1.4), mat(0xffd60a, { emissive: 0x886600 }), 0, 2, -35, s);
+  let head = 0, v = 0, score = 0;
+  return {
+    chase: true,
+    update(dt) {
+      const i = steer();
+      v += i.a * 24 * dt; v *= Math.pow(i.a ? .8 : .4, dt); v = clamp(v, -12, 38);
+      head -= i.s * 1.9 * dt * clamp(v / 10, -1, 1);
+      const ox = me.position.x, oz = me.position.z;
+      me.position.x -= Math.sin(head) * v * dt; me.position.z -= Math.cos(head) * v * dt; me.rotation.y = head;
+      for (const p of props) {
+        p.position.x = wrap(p.position.x, me.position.x, H);
+        p.position.z = wrap(p.position.z, me.position.z, H);
+        if (p.userData.r && Math.abs(p.position.x - me.position.x) < p.userData.r && Math.abs(p.position.z - me.position.z) < p.userData.r) {
+          me.position.x = ox; me.position.z = oz; v = -v * .3;
+        }
+      }
+      if (!city) me.position.y = Math.abs(Math.sin(me.position.x * .12) * Math.cos(me.position.z * .12)) * .5 * Math.min(1, Math.abs(v) / 10);
+      star.rotation.y += dt * 3;
+      if (Math.hypot(star.position.x - me.position.x, star.position.z - me.position.z) < 3) {
+        score++; beep(1200, .15, .1);
+        star.position.set(me.position.x + rnd(-70, 70), 2, me.position.z + rnd(-70, 70));
+      }
+      camera.position.set(me.position.x + Math.sin(head) * 9, 4.6, me.position.z + Math.cos(head) * 9);
+      const to = Math.round(Math.hypot(star.position.x - me.position.x, star.position.z - me.position.z));
+      const rel = Math.atan2(-(star.position.x - me.position.x), -(star.position.z - me.position.z)) - head, a = Math.atan2(Math.sin(rel), Math.cos(rel));
+      this.baseYaw = head;
+      return `⭐ ${score} · ${Math.abs(v * 3.6) | 0} كم/س · ${Math.abs(a) < .4 ? '⬆️' : a > 0 ? '⬅️' : '➡️'} ${to}م`;
+    }
+  };
+}
+
+function neonGame(s) {
+  s.background = new THREE.Color(0x07021a); s.fog = new THREE.Fog(0x07021a, 40, 140); stars(s, 500);
+  box(12, .1, 400, 0x151530, 0, -.05, -150, s);
+  const marks = [], cars = [];
+  for (let i = 0; i < 60; i++) { const m = box(.2, .05, 3, i % 2 ? 0xff2d95 : 0x00e5ff, i % 2 ? -6 : 6, .05, -i * 3.5, s); m.material.emissive = m.material.color.clone(); marks.push(m); }
+  for (let i = 0; i < 6; i++) { const c = car([0x00e5ff, 0xffd60a, 0xbf5af2][i % 3]); c.position.set((i % 3 - 1) * 3.6, 0, -30 - i * 24); s.add(c); cars.push(c); }
+  const me = car(0xff2d95); s.add(me);
+  let d = 0, v = 25, best = +store.get('neon', 0);
+  return {
+    chase: true,
+    update(dt) {
+      const i = steer(); v = Math.min(70, v + dt * 1.2);
+      me.position.x = clamp(me.position.x + i.s * 11 * dt, -4.6, 4.6); me.rotation.y = -i.s * .12; d += v * dt;
+      marks.forEach(m => { m.position.z += v * dt; if (m.position.z > 8) m.position.z -= 210; });
+      cars.forEach(c => {
+        c.position.z += (v - 10) * dt;
+        if (c.position.z > 10) { c.position.z -= 144; c.position.x = ((Math.random() * 3 | 0) - 1) * 3.6; }
+        if (Math.abs(c.position.z) < 3.3 && Math.abs(c.position.x - me.position.x) < 1.8) {
+          beep(110, .4, .2); best = Math.max(best, d | 0); store.set('neon', best); d = 0; v = 25;
+          cars.forEach((o, k) => { o.position.z = -40 - k * 24; });
+        }
+      });
+      camera.position.set(me.position.x * .6, 3.8, 8);
+      return `🏁 ${d | 0}م · أفضل ${best}م`;
+    }
+  };
+}
+
+function shootGame(s, kind) {
+  const robots = kind === 'robots', balloons = kind === 'balloons';
+  s.background = new THREE.Color(balloons ? 0x8fd3ff : robots ? 0x12070a : 0x1c2b45);
+  s.fog = new THREE.Fog(s.background, 30, 90);
+  mesh(new THREE.CircleGeometry(80, 40), mat(balloons ? 0x5cbf60 : robots ? 0x3b2b2b : 0x39485f), 0, -2, 0, s).rotation.x = -Math.PI / 2;
+  const list = []; let score = 0, hp = 5, time = 60, spawnT = 0, over = false;
+  camera.position.set(0, 0, 0);
+  function spawn() {
+    const g = new THREE.Group();
+    if (robots) {
+      box(1, 1.3, .6, 0x8899aa, 0, 0, 0, g); box(.7, .6, .6, 0xaab8c8, 0, 1, 0, g);
+      box(.45, .14, .05, 0xff2020, 0, 1.05, .32, g).material.emissive.set(0xaa0000);
+      const a = rnd(0, Math.PI * 2); g.position.set(Math.sin(a) * 32, -1.2, Math.cos(a) * 32); g.lookAt(0, -1.2, 0);
+    } else if (balloons) {
+      mesh(new THREE.SphereGeometry(.8, 18, 14), mat([0xff453a, 0xffd60a, 0x30d158, 0x0a84ff, 0xbf5af2][Math.random() * 5 | 0]), 0, 0, 0, g).scale.y = 1.25;
+      g.position.set(rnd(-9, 9), -3, rnd(-18, -9));
+    } else {
+      [[1.2, 0xffffff], [.82, 0xff3b30], [.45, 0xffffff], [.18, 0xff3b30]].forEach(([r, c], i) => mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color: c }), 0, 0, i * .02, g));
+      g.position.set(rnd(-10, 10), rnd(-1, 5), rnd(-22, -12)); g.userData = { v: rnd(-4, 4), life: 4 };
+    }
+    s.add(g); list.push(g);
+  }
+  const drop = o => { const idx = list.indexOf(o); if (idx === -1) return; s.remove(o); list.splice(idx, 1); };
+  return {
+    aimPoint: aim, crosshair: true,
+    fire() {
+      if (over) { over = false; score = 0; hp = 5; time = 60; [...list].forEach(drop); return; }
+      beep(220, .08, .12);
+      const o = ray(list);
+      if (o) { drop(o); score++; beep(1100, .12, .08); }
+    },
+    update(dt) {
+      if (!over) {
+        spawnT -= dt;
+        if (spawnT < 0 && list.length < (robots ? 14 : 6)) { spawn(); spawnT = robots ? Math.max(.5, 2.2 - score * .04) : .7; }
+        if (!robots && !balloons) time = Math.max(0, time - dt);
+        for (const o of [...list]) {
+          if (robots) {
+            o.position.addScaledVector(new THREE.Vector3(-o.position.x, 0, -o.position.z).normalize(), (2 + score * .03) * dt);
+            if (Math.hypot(o.position.x, o.position.z) < 2) { drop(o); hp--; beep(90, .3, .2); }
+          } else if (balloons) {
+            o.position.y += 1.8 * dt; o.position.x += Math.sin(o.position.y * 2) * dt * .5;
+            if (o.position.y > 8) drop(o);
+          } else {
+            o.position.x += o.userData.v * dt;
+            if ((o.userData.life -= dt) < 0) drop(o);
+          }
+        }
+        if (hp <= 0 || time <= 0) over = true;
+      }
+      if (over) return `انتهت! نقاطك ${score} · أطلق للإعادة`;
+      return robots ? `🤖 ${score} · ❤️ ${hp}${list.length ? ' · التفت حولك' : ''}` : balloons ? `🎈 ${score}` : `🎯 ${score} · ⏱️ ${Math.ceil(time)}`;
+    }
+  };
+}
+
+function saberGame(s) {
+  s.background = new THREE.Color(0x05010f); s.fog = new THREE.Fog(0x05010f, 12, 50); stars(s, 400); camera.position.set(0, 1.6, 3);
+  for (const x of [-3, 3]) box(.08, .08, 80, x < 0 ? 0xff2d55 : 0x0a84ff, x, 0, -35, s).material.emissive.set(x < 0 ? 0xff2d55 : 0x0a84ff);
+  const sab = box(.09, .09, 1.7, 0xffffff, 0, 1.4, 0, s); sab.material.emissive.set(0x66ffee);
+  const cubes = []; let t = 0, score = 0, combo = 0, best = +store.get('saber', 0);
+  return {
+    update(dt) {
+      t -= dt;
+      if (t < 0) {
+        t = .85;
+        const red = Math.random() < .5, m = box(.7, .7, .7, red ? 0xff2d55 : 0x0a84ff, (red ? -1 : 1) * rnd(.2, 1.6), rnd(.7, 2.4), -32, s);
+        box(.4, .12, .02, 0xffffff, 0, 0, .36, m); cubes.push(m);
+      }
+      const tx = (pointer.x / innerWidth - .5) * 5, ty = 1.6 - (pointer.y / innerHeight - .5) * 3;
+      sab.position.x += (tx - sab.position.x) * .5; sab.position.y += (ty - sab.position.y) * .5;
+      sab.rotation.y = -(tx - sab.position.x) * .8; sab.rotation.x = (ty - sab.position.y) * .8 + .15;
+      for (const c of [...cubes]) {
+        c.position.z += 11 * dt; c.rotation.z += dt * .4;
+        const near = c.position.z > -1.1 && c.position.z < .7;
+        const cut = near && Math.hypot(c.position.x - sab.position.x, c.position.y - sab.position.y) < .65;
+        if (cut || c.position.z > 2) {
+          s.remove(c); cubes.splice(cubes.indexOf(c), 1);
+          if (cut) { score += ++combo; beep(500 + combo * 30, .1, .1); best = Math.max(best, score); store.set('saber', best); }
+          else combo = 0;
+        }
+      }
+      return `⚔️ ${score} · ×${combo} · أفضل ${best}`;
+    }
+  };
+}
+
+function spaceGame(s) {
+  s.background = new THREE.Color(0x01020a); stars(s);
+  const rocks = [];
+  for (let i = 0; i < 70; i++) {
+    const r = mesh(new THREE.DodecahedronGeometry(rnd(.6, 2.4)), mat(0x8d7f74), rnd(-22, 22), rnd(-14, 14), rnd(-180, -20), s);
+    rocks.push(r);
+  }
+  let x = 0, y = 0, d = 0, v = 22, best = +store.get('space', 0);
+  return {
+    update(dt) {
+      const i = steer(); v = Math.min(65, v + dt); d += v * dt;
+      let dx = i.s, dy = (keys.ArrowUp ? 1 : 0) - (keys.ArrowDown ? 1 : 0);
+      if (pointer.down || tracking) { dx = clamp((pointer.x / innerWidth - .5) * 2.4, -1, 1); dy = clamp(-(pointer.y / innerHeight - .5) * 2.4, -1, 1); }
+      x = clamp(x + dx * 14 * dt, -16, 16); y = clamp(y + dy * 11 * dt, -10, 10); camera.position.set(x, y, 0);
+      rocks.forEach(r => {
+        r.position.z += v * dt; r.rotation.x += dt; r.rotation.y += dt * .6;
+        if (Math.abs(r.position.z) < 1.5 && Math.hypot(r.position.x - x, r.position.y - y) < r.geometry.parameters.radius + .4) {
+          beep(100, .4, .2); best = Math.max(best, d | 0); store.set('space', best); d = 0; v = 22;
+          rocks.forEach(o => { o.position.z = Math.min(o.position.z, -40); });
+        }
+        if (r.position.z > 5) r.position.set(x + rnd(-22, 22), y + rnd(-14, 14), rnd(-180, -120));
+      });
+      return `🚀 ${d | 0} · أفضل ${best}`;
+    }
+  };
+}
+
+function startGame(k) {
+  if (!has3D) return toast('الألعاب تحتاج مكتبة 3D (تحقق من الإنترنت)');
+  stopGame();
+  document.querySelectorAll('.win').forEach(closeWin);
+  scene = new THREE.Scene(); lights(scene); camera.position.set(0, 0, 0); view.yaw = view.pitch = 0; gyroBase = null;
+  game = k === 'city' || k === 'dunes' ? driveGame(scene, k)
+    : k === 'neon' ? neonGame(scene)
+    : k === 'sabers' ? saberGame(scene)
+    : k === 'space' ? spaceGame(scene)
+    : shootGame(scene, k);
+  $('#home').classList.add('off'); $('#cc').classList.remove('open'); $('#hud').style.display = 'flex';
+  toast(game.crosshair ? 'المس أو اقرص للإطلاق' : k === 'sabers' ? 'حرّك إصبعك أو يدك لقطع المكعبات' : 'المس مطولًا ووجّه، أو استخدم الأسهم أو يد التحكم');
+}
+function stopGame() {
+  disposeScene(scene);
+  game = null; scene = null;
+  $('#hud').style.display = 'none'; $('#aim').style.display = 'none';
+  if (has3D) camera.position.set(0, 0, 0);
+  setVR(false); syncHome();
+}
+
+/* ---------- وضع النظارة ---------- */
+function setVR(on) {
+  document.body.classList.toggle('vr', on);
+  if (on) {
+    $('#hud').style.display = 'flex'; $('#score').textContent = '';
+    document.documentElement.requestFullscreen?.().catch(() => {});
+    if (!gyro) toggleGyro();
+  } else if (!game) {
+    $('#hud').style.display = 'none';
+  }
+}
+function draw(sc) {
+  const W = innerWidth, H = innerHeight, vr = document.body.classList.contains('vr');
+  camera.aspect = (vr ? W / 2 : W) / H; camera.updateProjectionMatrix();
+  renderer.setScissorTest(false); renderer.setViewport(0, 0, W, H); renderer.clear();
+  if (!vr) return renderer.render(sc, camera);
+  renderer.setScissorTest(true);
+  const p = camera.position.clone();
+  [-1, 1].forEach((side, i) => {
+    camera.position.copy(p); camera.translateX(side * .032);
+    renderer.setViewport(i * W / 2, 0, W / 2, H); renderer.setScissor(i * W / 2, 0, W / 2, H);
+    renderer.render(sc, camera);
+  });
+  camera.position.copy(p);
+}
+
+let last = performance.now();
+function loop(now) {
+  requestAnimationFrame(loop);
+  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  if (!has3D) return;
+  let info = '';
+  if (game) { info = game.update(dt); $('#score').textContent = info; }
+  const base = (game && game.baseYaw) || 0;
+  if (gyroQ) {
+    camera.quaternion.copy(gyroQ);
+    if (base) camera.quaternion.premultiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), base));
+  } else {
+    camera.rotation.set(view.pitch + (game && game.chase ? -.22 : 0), base + view.yaw, 0);
+  }
+  if (game && game.chase && gyroQ) camera.rotateX(-.22);
+  const A = $('#aim');
+  if (game && game.crosshair) {
+    const p = game.aimPoint();
+    A.style.display = 'block'; A.style.left = (p.x + 1) * 50 + '%'; A.style.top = (1 - p.y) * 50 + '%';
+    const pad = steer().pad;
+    if (pad && pad.buttons[0]?.pressed && !game.held) game.fire();
+    game.held = !!pad?.buttons[0]?.pressed;
+  }
+  if (!game) { const o = stream ? $('#imm').value / 100 : 1; envMats.forEach(m => { m.opacity = o; }); }
+  if (game && game.crosshair && document.body.classList.contains('vr')) {
+    if (!game.ret) {
+      game.ret = new THREE.Mesh(new THREE.RingGeometry(.03, .045, 24), new THREE.MeshBasicMaterial({ color: 0x7dffb0, depthTest: false, fog: false }));
+      game.ret.renderOrder = 9; scene.add(game.ret);
+    }
+    game.ret.visible = true;
+    game.ret.position.set(0, 0, -2).applyQuaternion(camera.quaternion).add(camera.position);
+    game.ret.quaternion.copy(camera.quaternion);
+  } else if (game && game.ret) {
+    game.ret.visible = false;
+  }
+  draw(game ? scene : envScene);
+}
+
+/* ---------- الإدخال ---------- */
+let look = null;
+$('#gl').addEventListener('pointerdown', e => {
+  pointer.x = e.clientX; pointer.y = e.clientY; pointer.down = true;
+  look = { x: e.clientX, y: e.clientY };
+  $('#cc').classList.remove('open');
+  game && game.fire && game.fire();
+});
+addEventListener('pointermove', e => {
+  pointer.x = e.clientX; pointer.y = e.clientY;
+  if (look && !game) {
+    view.yaw += (e.clientX - look.x) * .004;
+    view.pitch = clamp(view.pitch + (e.clientY - look.y) * .003, -1, 1);
+    look = { x: e.clientX, y: e.clientY };
+  }
+  $('#home').style.translate = `${(e.clientX / innerWidth - .5) * -16}px ${(e.clientY / innerHeight - .5) * -12}px`;
+});
+addEventListener('pointerup', () => { pointer.down = false; look = null; });
+addEventListener('pointercancel', () => { pointer.down = false; look = null; });
+addEventListener('keydown', e => {
+  keys[e.key] = true;
+  if (e.key === 'Escape') goHome();
+  if (e.key === ' ' && game && game.fire && !e.repeat) game.fire();
+});
+addEventListener('keyup', e => { keys[e.key] = false; });
+
+/* ---------- لوحة المفاتيح الهوائية ---------- */
+let field = null, arabic = true, symbols = false;
+function drawKB() {
+  const kb = $('#kb'); kb.innerHTML = '';
+  const rows = symbols ? ['1234567890', '@#&()-_+=', '.,:;!?/"'] : arabic ? ['ضصثقفغعهخحجد', 'شسيبلاتنمكط', 'ئءؤرىةوزظذ'] : ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const add = (row, label, fn, f = 1) => { const b = el('button', '', label); b.style.flex = f; b.onpointerdown = e => e.preventDefault(); b.onclick = fn; row.append(b); };
+  const type = ch => {
+    if (!field || !field.isConnected) return;
+    if (ch === null) field.value = field.value.slice(0, -1); else field.value += ch;
+    field.dispatchEvent(new Event('input', { bubbles: true }));
+  };
+  rows.forEach(r => { const d = el('div', 'k'); [...r].forEach(ch => add(d, ch, () => type(ch))); kb.append(d); });
+  const d = el('div', 'k');
+  add(d, '⌫', () => type(null), 1.5);
+  add(d, arabic ? 'EN' : 'ع', () => { arabic = !arabic; symbols = false; drawKB(); });
+  add(d, '123', () => { symbols = !symbols; drawKB(); });
+  add(d, 'مسافة', () => type(' '), 4);
+  add(d, 'أ', () => type('أ'));
+  add(d, '⏎', () => {
+    if (field?.tagName === 'TEXTAREA') type('\n');
+    else { field?.parentElement?.querySelector('button')?.click(); kb.style.display = 'none'; }
+  }, 1.5);
+  add(d, '✕', () => { kb.style.display = 'none'; });
+  kb.append(d);
+}
+addEventListener('focusin', e => {
+  if (e.target.matches && e.target.matches('textarea,input:not([type=range])')) {
+    field = e.target;
+    if (tracking || dwell) {
+      drawKB(); $('#kb').style.display = 'block';
+      const w = field.closest('.win'); if (w) w.style.top = '56px';
+    }
+  }
+});
+
+/* ---------- الأوامر الصوتية ---------- */
+let rec = null;
+function voice() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) return toast('المتصفح لا يدعم الأوامر الصوتية. جرّب Chrome');
+  if (rec) { rec.stop(); return; }
+  rec = new SR(); rec.lang = 'ar-SA'; $('#bMic').classList.add('on'); toast('أسمعك… مثلًا: افتح الطقس');
+  rec.onresult = e => {
+    const t = e.results[0][0].transcript; toast('🎙️ ' + t);
+    const cmd = [[/طقس|الجو/, weatherApp], [/لعبة|العاب|ألعاب/, gamesApp], [/فيديو|يوتيوب|سينما/, videoApp], [/ملاحظ/, notesApp], [/ساعة|مؤقت/, clockApp], [/تمرين|تمارين|رياضة/, fitnessApp], [/متجر/, storeApp], [/رئيسية|اغلق|أغلق|خروج/, goHome], [/نظارة/, () => setVR(true)]].find(c => c[0].test(t));
+    if (cmd) cmd[1]();
+    else { searchApp(); const i = $('#w-search input'); if (i) i.value = t.replace(/^ابحث( عن)? /, ''); }
+  };
+  rec.onerror = () => toast('لم أسمع جيدًا، تأكد من إذن المايكروفون');
+  rec.onend = () => { rec = null; $('#bMic').classList.remove('on'); };
+  rec.start();
+}
+
+/* ---------- البدء ---------- */
+function goHome() { stopGame(); document.querySelectorAll('.win').forEach(closeWin); $('#cc').classList.remove('open'); }
+const APPS = [
+  [['🎮', 'الألعاب', '#ff5e62,#7b2ff7', gamesApp], ['🎬', 'السينما', '#ff9966,#d7263d', videoApp], ['🌐', 'البحث', '#4facfe,#1b5fd1', searchApp]],
+  [['🌤️', 'الطقس', '#89d4ff,#2f80ed', weatherApp], ['📝', 'الملاحظات', '#ffe259,#f2a100', notesApp], ['⏱️', 'الساعة', '#667,#111', clockApp], ['💪', 'التمارين', '#56f09a,#0b8f6a', fitnessApp]],
+  [['🛍️', 'المتاجر', '#5ee7df,#3a6fd8', storeApp], ['🏞️', 'البيئات', '#f6a36b,#6a3a8c', () => $('#cc').classList.add('open')], ['🥽', 'النظارة', '#a18cd1,#4a3f9f', () => setVR(true)]]
+];
+APPS.forEach((r, ri) => {
+  const row = el('div', 'row');
+  r.forEach(([i, n, c, fn], k) => {
+    const a = el('div', 'app', `<div class="ico" style="background:linear-gradient(160deg,${c})">${i}</div><span>${n}</span>`);
+    a.tabIndex = 0; a.style.animationDelay = (ri * 4 + k) * .04 + 's';
+    a.onclick = fn; a.onkeydown = e => e.key === 'Enter' && fn();
+    row.append(a);
+  });
+  $('#home').append(row);
+});
+Object.keys(ENVS).forEach(n => { const b = el('button', '', n); b.onclick = () => buildEnv(n); $('#envs').append(b); });
+$('#bCC').onclick = () => $('#cc').classList.toggle('open');
+$('#bHome').onclick = goHome;
+$('#bExit').onclick = () => (document.body.classList.contains('vr') && game ? setVR(false) : stopGame());
+$('#bHand').onclick = toggleHands;
+$('#bMic').onclick = voice;
+$('#bCam').onclick = () => { if (stream) { if (tracking) toggleHands(); stopCam(); } else { startCam(); $('#imm').value = 25; } };
+$('#bFlip').onclick = () => { facing = facing === 'user' ? 'environment' : 'user'; startCam(); };
+$('#bGyro').onclick = toggleGyro;
+$('#bDwell').onclick = () => { dwell = !dwell; $('#bDwell').classList.toggle('on', dwell); if (!dwell) $('#cursor').style.display = 'none'; };
+$('#bVR').onclick = $('#bVR2').onclick = () => setVR(!document.body.classList.contains('vr'));
+$('#bFull').onclick = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
+$('#bri').oninput = e => { document.body.style.filter = e.target.value < 100 ? `brightness(${e.target.value / 100})` : ''; };
+function tick() { $('#clock').textContent = new Date().toLocaleTimeString('ar-SA', { hour: '2-digit', minute: '2-digit' }); }
+tick(); setInterval(tick, 5000);
+navigator.getBattery?.().then(b => { const u = () => { $('#batt').textContent = `🔋${Math.round(b.level * 100)}%`; }; u(); b.onlevelchange = u; });
+buildEnv(envName); resize(); requestAnimationFrame(loop);
+toast('أهلًا بك في فضاء OS');
+</script>
+</body>
+</html>
